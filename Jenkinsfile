@@ -1,6 +1,6 @@
 #!groovy
 
-@Library('cib-pipeline-library') _
+@Library('cib-pipeline-library@5.0.0') _
 
 import de.cib.pipeline.library.Constants
 import de.cib.pipeline.library.kubernetes.BuildPodCreator
@@ -19,7 +19,7 @@ import groovy.transform.Field
 pipeline {
     agent {
         kubernetes {
-            yaml BuildPodCreator.cibStandardPod()
+            yaml BuildPodCreator.fromScratch(this)
                     .withContainerFromName(pipelineParams.mvnContainerName)
                     .asYaml()
             defaultContainer pipelineParams.mvnContainerName
@@ -64,11 +64,9 @@ pipeline {
     }
 
     stages {
-        stage('Print Settings & Checkout') {
+        stage('Initialize') {
             steps {
                 script {
-                    printSettings()
-
                     def pom = readMavenPom file: pipelineParams.pom
 
                     // for overlays often no groupId is set as the parent groupId is used
@@ -170,7 +168,6 @@ pipeline {
                 echo '✅ Build successful'
                 if (params.RELEASE_BUILD == true) {
                     notifyResult(
-                        office365WebhookId: pipelineParams.office365WebhookId,
                         message: "Application was successfully released with version ${mavenProjectInformation.version}"
                     )
                 }
@@ -188,7 +185,6 @@ pipeline {
                 echo '❌ Build failed'
                 if (env.BRANCH_NAME == 'master') {
                     notifyResult(
-                        office365WebhookId: pipelineParams.office365WebhookId,
                         message: "Access build info at ${env.BUILD_URL}"
                     )
                 }
@@ -200,7 +196,6 @@ pipeline {
                 echo '✅ Previous issues fixed'
                 if (env.BRANCH_NAME == 'master') {
                     notifyResult(
-                        office365WebhookId: pipelineParams.office365WebhookId,
                         message: "Access build info at ${env.BUILD_URL}"
                     )
                 }
